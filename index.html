@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Daily Check-In</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#07070f;color:#e2e8f0;font-family:'DM Sans',sans-serif;min-height:100vh;padding:32px 20px 64px;}
+.header{margin-bottom:32px;}
+.badge{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#c084fc;margin-bottom:8px;}
+.title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2;margin-bottom:4px;}
+.date{font-size:13px;opacity:.4;}
+.progress-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:20px 24px;margin-bottom:28px;display:flex;align-items:center;gap:20px;}
+.pct-num{font-family:'Syne',sans-serif;font-size:38px;font-weight:800;color:rgba(255,255,255,.2);line-height:1;text-align:center;}
+.pct-label{font-size:11px;opacity:.3;margin-top:4px;text-transform:uppercase;letter-spacing:.06em;text-align:center;}
+.prog-right{flex:1;}
+.prog-top{display:flex;justify-content:space-between;margin-bottom:8px;}
+.prog-top span{font-size:13px;opacity:.5;}
+.prog-top span:last-child{font-weight:700;opacity:.6;}
+.prog-bar{height:8px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden;}
+.prog-fill{height:100%;width:0%;background:transparent;border-radius:99px;transition:width .4s cubic-bezier(.4,0,.2,1);}
+.prog-hint{font-size:12px;opacity:.3;margin-top:8px;}
+.habits{margin-bottom:32px;}
+.habit-card{border-radius:16px;border:1.5px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02);margin-bottom:10px;overflow:hidden;transition:border-color .2s,background .2s;}
+.habit-card.yes{border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.04);}
+.habit-card.no{border-color:rgba(244,114,182,.3);background:rgba(244,114,182,.04);}
+.habit-top{display:flex;align-items:center;gap:14px;padding:14px 16px;}
+.habit-emoji{font-size:22px;flex-shrink:0;}
+.habit-info{flex:1;min-width:0;}
+.habit-name{font-size:14px;font-weight:600;}
+.habit-desc{font-size:11px;opacity:.35;margin-top:2px;}
+.yn-btns{display:flex;gap:8px;flex-shrink:0;}
+.yn-btn{padding:7px 16px;border-radius:10px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;border:1.5px solid transparent;transition:all .15s;}
+.yn-btn.yes-btn{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.25);color:rgba(52,211,153,.6);}
+.yn-btn.yes-btn.active{background:rgba(52,211,153,.2);border-color:#34d399;color:#34d399;}
+.yn-btn.no-btn{background:rgba(244,114,182,.1);border-color:rgba(244,114,182,.2);color:rgba(244,114,182,.5);}
+.yn-btn.no-btn.active{background:rgba(244,114,182,.18);border-color:#f472b6;color:#f472b6;}
+.reason-box{padding:0 16px 14px;display:none;}
+.reason-box.open{display:block;}
+.reason-input{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;color:#e2e8f0;font-family:inherit;font-size:13px;outline:none;resize:none;}
+.reason-input:focus{border-color:rgba(244,114,182,.4);}
+.reason-input::placeholder{color:rgba(255,255,255,.2);}
+.sent-label{font-size:13px;color:#f472b6;font-weight:700;flex-shrink:0;}
+.submit-btn{width:100%;padding:17px;border-radius:14px;background:linear-gradient(135deg,#c084fc,#f472b6);border:none;color:#fff;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer;letter-spacing:.02em;box-shadow:0 4px 24px rgba(192,132,252,.3);}
+.footer-hint{text-align:center;font-size:11px;opacity:.2;margin-top:14px;letter-spacing:.05em;}
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);align-items:center;justify-content:center;z-index:100;padding:24px;}
+.modal-overlay.open{display:flex;}
+.modal-box{background:#12121f;border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:28px;max-width:320px;width:100%;}
+.modal-icon{font-size:40px;text-align:center;margin-bottom:16px;}
+.modal-title{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;text-align:center;margin-bottom:8px;color:#fff;}
+.modal-sub{font-size:13px;color:rgba(255,255,255,.35);text-align:center;margin-bottom:28px;}
+.modal-btns{display:flex;gap:12px;}
+.modal-btn-no{flex:1;padding:14px;border-radius:12px;background:rgba(244,114,182,.15);border:1.5px solid rgba(244,114,182,.3);color:#f472b6;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;}
+.modal-btn-yes{flex:1;padding:14px;border-radius:12px;background:rgba(52,211,153,.15);border:1.5px solid rgba(52,211,153,.3);color:#34d399;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;}
+.wa-open-btn{width:100%;padding:14px;border-radius:12px;background:linear-gradient(135deg,#25D366,#128C7E);border:none;color:#fff;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;margin-bottom:12px;}
+.wa-skip-btn{width:100%;padding:11px;border-radius:12px;background:transparent;border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.3);font-size:13px;font-family:inherit;cursor:pointer;}
+/* Success screen */
+.success{display:none;min-height:100vh;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;}
+.success.show{display:flex;}
+.main-content{width:100%;}
+.main-content.hidden{display:none;}
+.success-emoji{font-size:64px;margin-bottom:16px;}
+.success-pct{font-family:'Syne',sans-serif;font-size:48px;font-weight:800;margin-bottom:4px;}
+.success-sub{font-size:15px;color:rgba(255,255,255,.4);margin-bottom:4px;}
+.success-hint{font-size:13px;color:rgba(255,255,255,.25);margin-bottom:40px;}
+.sum-list{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;}
+.sum-row{display:flex;align-items:center;gap:12px;border-radius:12px;padding:12px 16px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.03);}
+.sum-row.done{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.2);}
+.sum-emoji{font-size:20px;}
+.sum-label{font-size:13px;font-weight:600;flex:1;text-align:left;}
+.sum-icon{font-size:18px;}
+</style>
+</head>
+<body>
+
+<!-- Modal -->
+<div class="modal-overlay" id="foodModal">
+  <div class="modal-box" id="modalAsk">
+    <div class="modal-icon">🎯</div>
+    <div class="modal-title">Did you eat 100% on plan today?</div>
+    <div class="modal-sub">Be honest — this is your journey 💪</div>
+    <div class="modal-btns">
+      <button class="modal-btn-no" onclick="modalNo()">No 😬</button>
+      <button class="modal-btn-yes" onclick="modalYes()">Yes! 🙌</button>
+    </div>
+  </div>
+  <div class="modal-box" id="modalSend" style="display:none;">
+    <div class="modal-icon">📸</div>
+    <div class="modal-title">Send Bjorn your food diary</div>
+    <div class="modal-sub">WhatsApp will open — send your food diary screenshot directly to Bjorn</div>
+    <button class="wa-open-btn" onclick="modalOpenWA()">📲 Open WhatsApp</button>
+    <button class="wa-skip-btn" onclick="modalSkip()">Skip for now</button>
+  </div>
+</div>
+
+<!-- Main content -->
+<div class="main-content" id="mainContent">
+  <div class="header">
+    <div class="badge">Bjorn's Coaching</div>
+    <div class="title">Daily Check-In</div>
+    <div class="date" id="dateStr"></div>
+  </div>
+
+  <div class="progress-card">
+    <div>
+      <div class="pct-num" id="pctNum">—</div>
+      <div class="pct-label">Today</div>
+    </div>
+    <div class="prog-right">
+      <div class="prog-top">
+        <span>Progress</span>
+        <span id="countStr">0/6</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+      <div class="prog-hint" id="progHint">Tap Yes or No for each habit</div>
+    </div>
+  </div>
+
+  <div class="habits" id="habitList"></div>
+
+  <button class="submit-btn" onclick="handleSubmit()">Send to Bjorn 🔥</button>
+  <div class="footer-hint">TAP YES OR NO FOR EACH HABIT</div>
+</div>
+
+<!-- Success -->
+<div class="success" id="successScreen">
+  <div class="success-emoji" id="successEmoji">🔥</div>
+  <div class="success-pct" id="successPct"></div>
+  <div class="success-sub" id="successSub"></div>
+  <div class="success-hint">WhatsApp is open — hit Send 👆</div>
+  <div class="sum-list" id="sumList"></div>
+</div>
+
+<script>
+var HABITS = [
+  {id:1, label:"Ate 100% On Plan", emoji:"🎯", desc:"Nutrition compliance", special:"food"},
+  {id:2, label:"8k Steps", emoji:"👟", desc:"Daily movement"},
+  {id:3, label:"3L Water", emoji:"💧", desc:"Stay hydrated"},
+  {id:4, label:"8hrs Sleep", emoji:"😴", desc:"Rest & recovery"},
+  {id:5, label:"Meals Prepped", emoji:"🥗", desc:"Prepped for tomorrow"},
+  {id:6, label:"No Alcohol", emoji:"🚫", desc:"Stay consistent"},
+];
+
+var COACH_WA = "27823108797";
+var answers = {};
+var reasons = {};
+var foodSent = false;
+var submitted = false;
+
+var today = new Date();
+var dateStr = today.toLocaleDateString("en-GB", {weekday:"long",day:"numeric",month:"long",year:"numeric"});
+document.getElementById("dateStr").textContent = dateStr;
+
+function buildHabits() {
+  var list = document.getElementById("habitList");
+  list.innerHTML = "";
+  HABITS.forEach(function(h) {
+    var ans = answers[h.id];
+    var sent = h.special === "food" && foodSent;
+    var cardClass = "habit-card" + (ans === "yes" || sent ? " yes" : ans === "no" ? " no" : "");
+    var card = document.createElement("div");
+    card.className = cardClass;
+    card.id = "card-" + h.id;
+
+    var topHTML = '<div class="habit-top">'
+      + '<span class="habit-emoji">' + h.emoji + '</span>'
+      + '<div class="habit-info">'
+      + '<div class="habit-name">' + h.label + '</div>'
+      + '<div class="habit-desc">' + h.desc + '</div>'
+      + '</div>';
+
+    if (sent) {
+      topHTML += '<span class="sent-label">Sent 📸</span>';
+    } else {
+      topHTML += '<div class="yn-btns">'
+        + '<button class="yn-btn yes-btn' + (ans === "yes" ? " active" : "") + '" onclick="setAnswer(' + h.id + ',\'yes\')">' + 'Yes</button>'
+        + '<button class="yn-btn no-btn' + (ans === "no" ? " active" : "") + '" onclick="setAnswer(' + h.id + ',\'no\')">' + 'No</button>'
+        + '</div>';
+    }
+    topHTML += '</div>';
+
+    var reasonHTML = '<div class="reason-box' + (ans === "no" && !sent ? " open" : "") + '" id="reason-' + h.id + '">'
+      + '<textarea class="reason-input" rows="2" placeholder="What happened? (optional)" oninput="setReason(' + h.id + ',this.value)">'
+      + (reasons[h.id] || "")
+      + '</textarea></div>';
+
+    card.innerHTML = topHTML + reasonHTML;
+    list.appendChild(card);
+  });
+  updateProgress();
+}
+
+function setAnswer(id, ans) {
+  if (submitted) return;
+  var habit = HABITS.find(function(h){return h.id===id;});
+  if (habit && habit.special === "food" && ans === "no" && !foodSent) {
+    document.getElementById("foodModal").classList.add("open");
+    return;
+  }
+  answers[id] = ans;
+  buildHabits();
+}
+
+function setReason(id, val) {
+  reasons[id] = val;
+}
+
+function updateProgress() {
+  var doneCount = HABITS.filter(function(h){ return answers[h.id]==="yes"||(h.special==="food"&&foodSent); }).length;
+  var answeredCount = HABITS.filter(function(h){ return answers[h.id]!==undefined; }).length;
+  var pct = Math.round((doneCount / HABITS.length) * 100);
+  var color = pct >= 80 ? "#34d399" : pct >= 50 ? "#fb923c" : "#f472b6";
+
+  var pctEl = document.getElementById("pctNum");
+  pctEl.textContent = answeredCount > 0 ? pct + "%" : "—";
+  pctEl.style.color = answeredCount > 0 ? color : "rgba(255,255,255,.2)";
+
+  document.getElementById("countStr").textContent = doneCount + "/" + HABITS.length;
+  document.getElementById("progFill").style.width = pct + "%";
+  document.getElementById("progFill").style.background = answeredCount > 0
+    ? "linear-gradient(90deg,#c084fc," + color + ")" : "transparent";
+
+  var hint = pct === 100 ? "🔥 Perfect day!" : pct >= 80 ? "💪 Almost there!" : pct >= 50 ? "📈 Keep going!" : "Tap Yes or No for each habit";
+  document.getElementById("progHint").textContent = hint;
+}
+
+// Modal handlers
+function modalNo() {
+  document.getElementById("modalAsk").style.display = "none";
+  document.getElementById("modalSend").style.display = "block";
+}
+function modalYes() {
+  answers[1] = "yes";
+  document.getElementById("foodModal").classList.remove("open");
+  document.getElementById("modalAsk").style.display = "block";
+  document.getElementById("modalSend").style.display = "none";
+  buildHabits();
+}
+function modalOpenWA() {
+  var msg = encodeURIComponent("Hi Bjorn! Here is my food diary pic for today 📸");
+  window.open("https://wa.me/" + COACH_WA + "?text=" + msg, "_blank");
+  answers[1] = "no";
+  foodSent = true;
+  document.getElementById("foodModal").classList.remove("open");
+  document.getElementById("modalAsk").style.display = "block";
+  document.getElementById("modalSend").style.display = "none";
+  buildHabits();
+}
+function modalSkip() {
+  answers[1] = "no";
+  document.getElementById("foodModal").classList.remove("open");
+  document.getElementById("modalAsk").style.display = "block";
+  document.getElementById("modalSend").style.display = "none";
+  buildHabits();
+}
+
+function buildMessage() {
+  var doneCount = HABITS.filter(function(h){ return answers[h.id]==="yes"||(h.special==="food"&&foodSent); }).length;
+  var pct = Math.round((doneCount / HABITS.length) * 100);
+  var star = pct === 100 ? "🔥" : pct >= 80 ? "💪" : pct >= 50 ? "📈" : "🙏";
+  var msg = star + " DAILY CHECK-IN\n" + dateStr + "\n─────────────────────\n\n";
+  msg += "Overall: " + pct + "% (" + doneCount + "/" + HABITS.length + " habits)\n\n";
+  HABITS.forEach(function(h) {
+    var ans = answers[h.id];
+    var sent = h.special === "food" && foodSent;
+    var icon = ans === "yes" || sent ? "✅" : ans === "no" ? "❌" : "⬜";
+    msg += icon + " " + h.label;
+    if (ans === "no" && reasons[h.id]) msg += " — " + reasons[h.id];
+    msg += "\n";
+  });
+  msg += "\n─────────────────────\nSent via Bjorn's Coaching App 🔥";
+  return msg;
+}
+
+function handleSubmit() {
+  var msg = buildMessage();
+  window.open("https://wa.me/" + COACH_WA + "?text=" + encodeURIComponent(msg), "_blank");
+  submitted = true;
+
+  var doneCount = HABITS.filter(function(h){ return answers[h.id]==="yes"||(h.special==="food"&&foodSent); }).length;
+  var pct = Math.round((doneCount / HABITS.length) * 100);
+  var color = pct >= 80 ? "#34d399" : pct >= 50 ? "#fb923c" : "#f472b6";
+
+  document.getElementById("mainContent").classList.add("hidden");
+  var success = document.getElementById("successScreen");
+  success.classList.add("show");
+
+  document.getElementById("successEmoji").textContent = pct === 100 ? "🔥" : pct >= 80 ? "💪" : "📈";
+  document.getElementById("successPct").textContent = pct + "%";
+  document.getElementById("successPct").style.color = color;
+  document.getElementById("successSub").textContent = doneCount + "/" + HABITS.length + " habits completed";
+
+  var sumList = document.getElementById("sumList");
+  sumList.innerHTML = "";
+  HABITS.forEach(function(h) {
+    var ans = answers[h.id];
+    var sent = h.special === "food" && foodSent;
+    var done = ans === "yes" || sent;
+    var row = document.createElement("div");
+    row.className = "sum-row" + (done ? " done" : "");
+    row.innerHTML = '<span class="sum-emoji">' + h.emoji + '</span>'
+      + '<span class="sum-label">' + h.label + '</span>'
+      + '<span class="sum-icon">' + (done ? "✅" : "❌") + '</span>';
+    sumList.appendChild(row);
+  });
+}
+
+buildHabits();
+</script>
+</body>
+</html>
